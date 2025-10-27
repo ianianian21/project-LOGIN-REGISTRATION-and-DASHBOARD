@@ -9,7 +9,7 @@ export default function Dashboard() {
     <main className="page">
       {/* Navbar */}
       <nav className="nav">
-        <div className="brand">FMOVIES</div>
+        <div className="brand">2AMOVIES</div>
 
         <div className="links">
           <a href="#">Home</a>
@@ -36,7 +36,7 @@ export default function Dashboard() {
       <section className="hero">
         <h1 className="heroTitle">2AMOVIES</h1>
         <p className="lead">
-          <strong>FMovies</strong> is one of the best sites to watch movies online for free.
+          <strong>2AMovies</strong> is one of the best sites to watch movies online for free.
           We give access to thousands of movies and TV series in high quality with no
           registration required.
         </p>
@@ -56,7 +56,7 @@ export default function Dashboard() {
           <h2>Watch Movies Online Free</h2>
           <p>
             It is time to cut the cord — thousands of movies and TV shows are available
-            on FMovies for free users. Enjoy content with a modern, responsive UI.
+            on 2AMovies for free users. Enjoy content with a modern, responsive UI.
           </p>
         </div>
       </section>
