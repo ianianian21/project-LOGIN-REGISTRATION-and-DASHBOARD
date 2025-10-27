@@ -1,111 +1,153 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+"use client";
+import React, { useState } from "react";
+import { useRouter } from "next/router";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError("");
+    if (!email || !password) {
+      setError("Please enter email and password.");
+      return;
+    }
 
-export default function Home() {
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    const user = users.find((u) => u.email === email && u.password === password);
+
+    if (!user) {
+      setError("Invalid email or password.");
+      return;
+    }
+
+    localStorage.setItem("authUser", JSON.stringify({ name: user.name, email: user.email }));
+    router.push("/dashboard");
+  };
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20`}
-    >
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Carl Mickel Valle
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <main className="page">
+      <form className="card" onSubmit={handleSubmit} noValidate>
+        <h2 className="title">Welcome back</h2>
+
+        <label className="field">
+          <span className="labelText">Email</span>
+          <input
+            className="input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            autoComplete="email"
+            required
+          />
+        </label>
+
+        <label className="field">
+          <span className="labelText">Password</span>
+          <input
+            className="input"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+
+        {error && <div className="error">{error}</div>}
+
+        <div className="actions">
+          <button type="submit" className="btn primary">Login</button>
+          <button type="button" className="btn ghost" onClick={() => router.push("/register")}>
+            Create account
+          </button>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      </form>
+
+      <style jsx>{`
+        .page {
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 32px;
+          background: linear-gradient(180deg, #0f172a 0%, #071024 100%);
+          font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+        }
+        .card {
+          width: 100%;
+          max-width: 420px;
+          background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+          border: 1px solid rgba(255,255,255,0.04);
+          padding: 28px;
+          border-radius: 12px;
+          color: #e6eef8;
+          box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+        }
+        .title {
+          margin: 0 0 18px 0;
+          font-size: 20px;
+          font-weight: 700;
+        }
+        .field {
+          display: block;
+          margin-bottom: 12px;
+        }
+        .labelText {
+          display: block;
+          font-size: 12px;
+          color: #9aa4b2;
+          margin-bottom: 6px;
+        }
+        .input {
+          width: 100%;
+          padding: 10px 12px;
+          border-radius: 8px;
+          background: rgba(255,255,255,0.02);
+          border: 1px solid rgba(255,255,255,0.04);
+          color: #e6eef8;
+          outline: none;
+          transition: box-shadow .15s, border-color .15s;
+        }
+        .input:focus {
+          box-shadow: 0 4px 14px rgba(124,58,237,0.12);
+          border-color: rgba(124,58,237,0.9);
+        }
+        .error {
+          color: #ffb4b4;
+          margin: 8px 0;
+          font-size: 13px;
+        }
+        .actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 12px;
+        }
+        .btn {
+          flex: 1;
+          padding: 10px 14px;
+          border-radius: 8px;
+          cursor: pointer;
+          border: 1px solid transparent;
+          font-weight: 600;
+        }
+        .btn.primary {
+          background: linear-gradient(90deg, #7c3aed, #06b6d4);
+          color: white;
+        }
+        .btn.ghost {
+          background: rgba(255,255,255,0.02);
+          color: #cbd5e1;
+          border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        @media (max-width: 480px) {
+          .card { padding: 20px; }
+          .actions { flex-direction: column; }
+        }
+      `}</style>
+    </main>
   );
 }
