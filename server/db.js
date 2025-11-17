@@ -5,11 +5,16 @@ import * as schema from "../shared/schema.ts";
 
 neonConfig.webSocketConstructor = ws;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+const DATABASE_URL = process.env.DATABASE_URL || process.env.PGDATABASE_URL;
+
+let pool = null;
+let db = null;
+
+if (!DATABASE_URL) {
+  console.warn("⚠️  DATABASE_URL not set - database features will be limited");
+} else {
+  pool = new Pool({ connectionString: DATABASE_URL });
+  db = drizzle({ client: pool, schema });
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+export { pool, db };

@@ -23,7 +23,9 @@ export default function Dashboard() {
 
   const loadWatchlist = async () => {
     try {
-      const response = await fetch('/api/watchlist');
+      const response = await fetch('/api/watchlist', {
+        credentials: 'include'
+      });
       if (response.ok) {
         const data = await response.json();
         setWatchlist(data);
@@ -60,6 +62,7 @@ export default function Dashboard() {
     try {
       const response = await fetch('/api/watchlist', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           movieId: movie.id,
@@ -81,6 +84,23 @@ export default function Dashboard() {
     }
   };
 
+  const removeFromWatchlist = async (itemId) => {
+    try {
+      const response = await fetch(`/api/watchlist?id=${itemId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        setWatchlist(watchlist.filter(item => item.id !== itemId));
+      } else if (response.status === 401) {
+        router.push("/");
+      }
+    } catch (error) {
+      console.error("Error removing from watchlist:", error);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("authUser");
     router.push("/");
@@ -90,15 +110,24 @@ export default function Dashboard() {
     <main className="page">
       <motion.nav 
         className="nav"
-        initial={{ y: -100, opacity: 0 }}
+        initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
       >
-        <div className="brand">2AWatchList</div>
+        <div className="brand">
+          <span className="brandText">2AWatchList</span>
+        </div>
 
         <div className="controls">
-          {authUser && <span className="username">Hi, {authUser.name}</span>}
-          <button className="logoutBtn" onClick={handleLogout}>Logout</button>
+          {authUser && <span className="username">Welcome, {authUser.name}</span>}
+          <motion.button 
+            className="logoutBtn" 
+            onClick={handleLogout}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Logout
+          </motion.button>
         </div>
       </motion.nav>
 
@@ -109,35 +138,65 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <h1 className="title">Discover Movies</h1>
-          <p className="subtitle">Search for movies and build your personal watchlist</p>
+          <h1 className="title">Discover & Track</h1>
+          <p className="subtitle">Search movies and create your personal watchlist</p>
         </motion.div>
 
         <motion.form 
           onSubmit={handleSearch} 
           className="searchBar"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
         >
-          <input
-            className="searchInput"
-            type="text"
-            placeholder="Search for movies..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          <div className="searchInputWrapper">
+            <svg className="searchIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              className="searchInput"
+              type="text"
+              placeholder="Search movies by title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
           <motion.button 
             type="submit" 
             className="searchBtn"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            disabled={loading}
           >
-            Search
+            {loading ? "Searching..." : "Search"}
           </motion.button>
         </motion.form>
 
-        {loading && <p className="loadingText">Searching...</p>}
+        {loading && (
+          <motion.div 
+            className="loadingState"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <div className="loadingSpinner"></div>
+            <p>Searching for movies...</p>
+          </motion.div>
+        )}
+
+        {!loading && searchQuery && searchResults.length === 0 && (
+          <motion.div 
+            className="emptyState"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="emptyIcon">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <h3>No movies found</h3>
+            <p>Try searching with a different title</p>
+          </motion.div>
+        )}
 
         {searchResults.length > 0 && (
           <motion.div 
@@ -217,6 +276,14 @@ export default function Dashboard() {
                       <span className="year">{item.releaseDate?.split('-')[0] || 'N/A'}</span>
                       {item.rating && <span className="rating">⭐ {(item.rating / 10).toFixed(1)}</span>}
                     </div>
+                    <motion.button
+                      className="removeBtn"
+                      onClick={() => removeFromWatchlist(item.id)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      ✕ Remove
+                    </motion.button>
                   </div>
                 </motion.div>
               ))}
@@ -406,6 +473,23 @@ export default function Dashboard() {
         }
         .addBtn:disabled {
           opacity: 0.6;
+        }
+        .removeBtn {
+          width: 100%;
+          background: rgba(239, 68, 68, 0.1);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          color: #ef4444;
+          padding: 8px;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 13px;
+          font-weight: 600;
+          transition: all 0.2s;
+          margin-top: 8px;
+        }
+        .removeBtn:hover {
+          background: rgba(239, 68, 68, 0.2);
+          border-color: #ef4444;
         }
         .watchlistSection {
           margin-top: 64px;

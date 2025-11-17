@@ -16,6 +16,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (!db) {
+    return res.status(503).json({ error: 'Database not available - authentication requires database connection' });
+  }
+
   try {
     const { name, email, password } = req.body;
 
