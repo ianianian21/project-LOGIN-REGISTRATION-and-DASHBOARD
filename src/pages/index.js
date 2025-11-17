@@ -8,7 +8,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     if (!email || !password) {
@@ -16,22 +16,31 @@ export default function LoginPage() {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem("users") || "[]");
-    const user = users.find((u) => u.email === email && u.password === password);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (!user) {
-      setError("Invalid email or password.");
-      return;
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Invalid email or password.');
+        return;
+      }
+
+      localStorage.setItem("authUser", JSON.stringify({ id: data.id, name: data.name, email: data.email }));
+      router.push("/dashboard");
+    } catch (err) {
+      setError("An error occurred. Please try again.");
     }
-
-    localStorage.setItem("authUser", JSON.stringify({ name: user.name, email: user.email }));
-    router.push("/dashboard");
   };
 
   return (
     <main className="page">
       <form className="card" onSubmit={handleSubmit} noValidate>
-        <h2 className="title">Welcome back</h2>
+        <h2 className="title">Welcome to 2AWatchList</h2>
 
         <label className="field">
           <span className="labelText">Email</span>

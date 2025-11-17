@@ -10,7 +10,7 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     if (!name || !email || !password) {
@@ -22,17 +22,25 @@ export default function RegisterPage() {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem("users") || "[]");
-    if (users.find((u) => u.email === email)) {
-      setError("A user with that email already exists.");
-      return;
-    }
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
 
-    const newUser = { name, email, password };
-    users.push(newUser);
-    localStorage.setItem("users", JSON.stringify(users));
-    localStorage.setItem("authUser", JSON.stringify({ name, email }));
-    router.push("/dashboard");
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Registration failed.');
+        return;
+      }
+
+      localStorage.setItem("authUser", JSON.stringify({ id: data.id, name: data.name, email: data.email }));
+      router.push("/dashboard");
+    } catch (err) {
+      setError("An error occurred. Please try again.");
+    }
   };
 
   return (
@@ -64,7 +72,7 @@ export default function RegisterPage() {
 
         <div className="actions">
           <button type="submit" className="btn primary">Sign up</button>
-          <button type="button" className="btn ghost" onClick={() => router.push("/login")}>Back to login</button>
+          <button type="button" className="btn ghost" onClick={() => router.push("/")}>Back to login</button>
         </div>
       </form>
 
