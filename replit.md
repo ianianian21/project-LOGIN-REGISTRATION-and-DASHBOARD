@@ -1,8 +1,17 @@
-# 2AMOVIES - Movie Streaming Platform
+# 2AWatchList - Movie Watchlist Platform
 
 ## Overview
 
-2AMOVIES is a Next.js-based movie streaming web application that provides users access to movies and TV series. The application features user authentication (registration and login), a content discovery dashboard, and a responsive UI built with modern web technologies. The project uses Next.js 15 with the Pages Router architecture, React 19, and Tailwind CSS 4 for styling.
+2AWatchList is a Next.js-based movie watchlist application that allows users to search for movies, save them to their personal watchlist, and track their ratings. The application features secure user authentication with JWT tokens, PostgreSQL database integration, TMDB API for movie data, and a minimalistic, aesthetic UI with smooth Framer Motion animations. The project uses Next.js 15 with the Pages Router architecture, React 19, and Tailwind CSS 4 for styling.
+
+## Recent Changes (November 2025)
+
+- **Complete Rebrand**: Transformed from 2AMOVIES (movie streaming) to 2AWatchList (movie tracking/watchlist)
+- **Database Integration**: Migrated from localStorage to PostgreSQL with Drizzle ORM
+- **Secure Authentication**: Implemented bcrypt password hashing and JWT-based session management
+- **TMDB API Integration**: Added movie search functionality using The Movie Database API
+- **Redesigned UI**: Created minimalistic, aesthetic design inspired by JustWatch
+- **Smooth Animations**: Integrated Framer Motion for polished transitions and interactions
 
 ## User Preferences
 
@@ -15,106 +24,159 @@ Preferred communication style: Simple, everyday language.
 **Framework Choice: Next.js 15 with Pages Router**
 - **Problem**: Need for a performant, SEO-friendly web application with server-side rendering capabilities
 - **Solution**: Next.js Pages Router provides file-based routing, built-in API routes, and SSR/SSG capabilities
-- **Rationale**: Pages Router offers a straightforward routing pattern where files in `src/pages/` automatically become routes. This approach is ideal for content-heavy applications like streaming platforms.
+- **Rationale**: Pages Router offers a straightforward routing pattern where files in `src/pages/` automatically become routes
 - **Pros**: Simple routing convention, built-in API routes, excellent performance with Turbopack bundler
 - **Cons**: Newer App Router might offer better streaming features, but Pages Router is more stable and well-documented
 
 **UI Framework: React 19**
 - **Problem**: Need for interactive, component-based UI development
 - **Solution**: React 19 with functional components and hooks
-- **Rationale**: React's component model allows for reusable UI elements and efficient state management. The application uses client-side components (marked with "use client") for interactive features.
-- **Key Pattern**: Client-side rendering for authentication flows and user interactions
+- **Rationale**: React's component model allows for reusable UI elements and efficient state management
+- **Key Pattern**: Client-side rendering for interactive features, server-side API routes for data fetching
 
-**Styling: Tailwind CSS 4**
-- **Problem**: Need for rapid UI development with consistent design
-- **Solution**: Utility-first CSS framework with custom CSS variables for theming
-- **Rationale**: Tailwind enables quick prototyping while maintaining design consistency. Custom properties in `globals.css` provide theme customization with dark mode support.
+**Styling: Tailwind CSS 4 + Framer Motion**
+- **Problem**: Need for rapid UI development with consistent design and smooth animations
+- **Solution**: Utility-first CSS framework with Framer Motion for animations
+- **Rationale**: Tailwind enables quick prototyping while Framer Motion provides production-quality animations
 - **Features**: 
-  - CSS custom properties for theme variables (`--background`, `--foreground`)
-  - Automatic dark mode detection via `prefers-color-scheme`
-  - PostCSS integration for processing
+  - Minimalistic dark theme with gradient accents
+  - Smooth hover effects and page transitions
+  - Responsive grid layout for movie cards
+  - Staggered animations for list items
 
-### Authentication & State Management
+### Authentication & Security
 
-**Authentication Strategy: Client-Side LocalStorage**
-- **Problem**: Need for user registration and login functionality
-- **Solution**: Browser LocalStorage for user data persistence
-- **Current Implementation**: 
-  - User credentials stored in `localStorage` under "users" key
-  - Active session stored under "authUser" key
-  - Password stored in plain text (security concern)
-- **Pros**: Simple implementation, no backend required initially, works offline
-- **Cons**: Not secure for production, data persists only in browser, no server-side validation
-- **Production Considerations**: This should be replaced with server-side authentication, encrypted password storage, and session tokens/JWT
+**Authentication Strategy: JWT + HTTP-Only Cookies**
+- **Problem**: Need for secure user authentication and session management
+- **Solution**: Server-side JWT tokens stored in HTTP-only cookies
+- **Implementation**: 
+  - Passwords hashed with bcrypt (10 salt rounds)
+  - JWT tokens with 7-day expiration
+  - HTTP-only cookies prevent XSS attacks
+  - Server-side verification on all protected endpoints
+- **Pros**: Secure, scalable, prevents common web vulnerabilities
+- **Pattern**: All watchlist operations require valid JWT authentication
 
-**State Management: React useState**
-- **Problem**: Managing form inputs and error states
-- **Solution**: Local component state using React hooks
-- **Rationale**: Simple forms don't require complex state management libraries
-- **Pattern**: Each form component manages its own state independently
+**Password Security**
+- Passwords hashed with bcryptjs before storage
+- Minimum 6-character requirement
+- Plain-text passwords never stored or logged
+- Secure comparison using bcrypt.compare()
+
+**Session Management**
+- JWT secret key (should be set via environment variable in production)
+- Tokens include userId and email claims
+- Automatic cookie expiration after 7 days
+- Protected API routes verify tokens on every request
+
+### Database Architecture
+
+**PostgreSQL with Drizzle ORM**
+- **Problem**: Need for reliable, relational data storage
+- **Solution**: PostgreSQL database with Neon serverless driver and Drizzle ORM
+- **Rationale**: PostgreSQL provides robust data integrity, and Drizzle offers type-safe database queries
+
+**Schema Design**:
+
+```typescript
+// Users table
+users {
+  id: serial (primary key)
+  name: text (required)
+  email: text (required, unique)
+  password: text (required, hashed)
+  createdAt: timestamp (default now)
+}
+
+// Watchlist items table
+watchlistItems {
+  id: serial (primary key)
+  userId: integer (foreign key to users, cascade delete)
+  movieId: integer (TMDB movie ID)
+  title: text (movie title)
+  posterPath: text (nullable, TMDB poster path)
+  releaseDate: text (nullable)
+  rating: integer (nullable, 0-100 scale)
+  watched: boolean (default false)
+  notes: text (nullable)
+  addedAt: timestamp (default now)
+}
+```
+
+**Relations**:
+- One user has many watchlist items
+- Cascade delete: removing user removes all their watchlist items
+- Enforced at database level for data integrity
+
+### API Architecture
+
+**Authentication Endpoints**
+- `POST /api/auth/register` - Create new user account with hashed password
+- `POST /api/auth/login` - Authenticate user and issue JWT cookie
+
+**Watchlist Endpoints** (Protected)
+- `GET /api/watchlist` - Fetch authenticated user's watchlist
+- `POST /api/watchlist` - Add movie to authenticated user's watchlist
+
+**Movie Search Endpoints**
+- `GET /api/movies/search?query=...` - Search movies via TMDB API
+- `GET /api/movies/[id]` - Get detailed movie information
+
+**Security Pattern**:
+All watchlist endpoints use `verifyAuth()` middleware to:
+1. Extract JWT from HTTP-only cookie
+2. Verify token signature
+3. Extract userId from token
+4. Use userId for database queries (prevents unauthorized access)
+
+### External API Integration
+
+**TMDB (The Movie Database) API**
+- **Purpose**: Fetch movie data, posters, ratings, and metadata
+- **Configuration**: API key stored in environment variable `TMDB_API_KEY`
+- **Endpoints Used**:
+  - Search: `https://api.themoviedb.org/3/search/movie`
+  - Details: `https://api.themoviedb.org/3/movie/{id}`
+- **Image CDN**: `https://image.tmdb.org/t/p/w342/{posterPath}`
 
 ### Routing & Navigation
 
-**Client-Side Navigation: Next.js Router**
-- **Problem**: Need for programmatic navigation after authentication
-- **Solution**: `useRouter` hook from `next/router`
-- **Usage**: Redirects after successful login/registration to `/dashboard`
-- **Pattern**: Push-based navigation for post-authentication flows
-
 **Route Structure**:
-- `/` - Login page (index.js)
-- `/register` - User registration
-- `/dashboard` - Main content browsing interface
-- `/api/hello` - Example API endpoint
+- `/` - Login page with "Welcome to 2AWatchList"
+- `/register` - User registration page
+- `/dashboard` - Main app: search movies + view watchlist
+- `/api/auth/login` - Login endpoint
+- `/api/auth/register` - Registration endpoint
+- `/api/watchlist` - Watchlist CRUD endpoint
+- `/api/movies/search` - Movie search endpoint
+- `/api/movies/[id]` - Movie details endpoint
 
-### Page Architecture
+**Protected Routes**:
+- Dashboard requires authentication (client-side check redirects to login)
+- API routes enforce server-side JWT verification
 
-**Login Page (`index.js`)**
-- Form validation with error messaging
-- Email/password authentication against localStorage
-- Automatic redirect to dashboard on success
-- Error handling for invalid credentials
+### UI/UX Design Philosophy
 
-**Registration Page (`register.js`)**
-- Multi-field form (name, email, password, confirmation)
-- Password matching validation
-- Duplicate email detection
-- Auto-login after successful registration
+**Minimalistic Aesthetic**
+- Dark background (#0a0f1e) with subtle gradient overlays
+- Clean card-based layouts with subtle borders
+- Generous white space for breathing room
+- Gradient text for brand elements (cyan to purple)
+- Professional typography with system font stack
 
-**Dashboard (`dashboard.js`)**
-- Content discovery interface
-- Navigation bar with search functionality
-- Social sharing metrics display
-- Genre/category browsing links
+**Smooth Animations (Framer Motion)**
+- Nav bar slides down on page load
+- Search bar scales in with delay
+- Movie cards fade in with staggered delays
+- Hover effects: cards lift and scale slightly
+- Button interactions: scale on hover/tap
+- Grid items animate in sequence (50ms delay per item)
 
-### Development Configuration
-
-**Turbopack Integration**
-- **Problem**: Fast development builds and hot module replacement
-- **Solution**: Turbopack bundler (Next.js's Rust-based bundler)
-- **Configuration**: Enabled via `--turbopack` flag in dev and build scripts
-- **Benefits**: Significantly faster build times compared to Webpack
-
-**Custom Server Configuration**
-- Port: 5000 (instead of default 3000)
-- Host: 0.0.0.0 (allows external connections, important for containerized/remote environments)
-
-**Path Aliases**
-- `@/*` maps to `./src/*` for cleaner imports
-- Configured in `jsconfig.json`
-
-### Styling System
-
-**Theme Architecture**
-- CSS custom properties for theming
-- Inline theme definition using `@theme inline` directive
-- Responsive dark/light mode based on system preferences
-- Variables: background, foreground, font families (Geist Sans, Geist Mono)
-
-**Component Styling Pattern**
-- Utility classes for layout and spacing
-- Custom class names for semantic components (`.page`, `.card`, `.nav`, etc.)
-- Mix of Tailwind utilities and custom CSS classes
+**Responsive Design**
+- Grid layout adapts from 4 columns (desktop) to 2 (mobile)
+- Search bar shrinks on mobile
+- Sticky navigation bar with backdrop blur
+- Touch-friendly button sizes
 
 ## External Dependencies
 
@@ -123,18 +185,54 @@ Preferred communication style: Simple, everyday language.
 **Next.js 15.5.4**
 - Purpose: React framework for production
 - Features Used: Pages Router, API Routes, File-based routing, Turbopack
-- Configuration: Custom server port (5000), Turbopack bundler
 
 **React 19.1.0 & React DOM 19.1.0**
 - Purpose: UI library for component-based development
-- Features Used: Functional components, hooks (useState, useRouter)
+- Features Used: Functional components, hooks (useState, useEffect, useRouter)
 
-### Development Dependencies
+### Database Dependencies
+
+**@neondatabase/serverless 1.0.2**
+- Purpose: PostgreSQL driver for serverless environments
+- Usage: WebSocket-based connections to Neon database
+
+**drizzle-orm 0.44.7**
+- Purpose: Type-safe ORM for database queries
+- Usage: Schema definition, queries, migrations
+
+**drizzle-kit 0.31.7**
+- Purpose: Database migration toolkit
+- Usage: Schema push, migration management
+
+**ws**
+- Purpose: WebSocket library for Neon connections
+- Usage: Required by @neondatabase/serverless
+
+### Authentication Dependencies
+
+**bcryptjs**
+- Purpose: Password hashing
+- Usage: Hash passwords on registration, verify on login
+
+**jsonwebtoken**
+- Purpose: JWT token creation and verification
+- Usage: Generate auth tokens, verify protected endpoints
+
+**cookie**
+- Purpose: Cookie parsing and serialization
+- Usage: Set HTTP-only auth cookies, parse incoming cookies
+
+### Styling Dependencies
 
 **Tailwind CSS 4 & @tailwindcss/postcss**
 - Purpose: Utility-first CSS framework
 - Integration: PostCSS plugin for processing Tailwind directives
-- Custom Configuration: Theme variables in globals.css
+
+**Framer Motion**
+- Purpose: Animation library
+- Usage: Page transitions, hover effects, staggered animations
+
+### Development Dependencies
 
 **ESLint 9 & eslint-config-next**
 - Purpose: Code quality and consistency
@@ -143,31 +241,48 @@ Preferred communication style: Simple, everyday language.
 **@eslint/eslintrc 3**
 - Purpose: ESLint configuration compatibility
 
-### Browser APIs Used
+### External APIs
 
-**LocalStorage API**
-- Purpose: Client-side data persistence
-- Data Stored: User credentials ("users"), active session ("authUser")
-- Security Note: Not suitable for production without encryption and server-side validation
+**TMDB API (themoviedb.org)**
+- Purpose: Movie data, search, posters, ratings
+- Authentication: API key (v3 auth)
+- Rate Limits: Free tier with reasonable limits
 
-### Missing/Recommended Dependencies
+## Development Configuration
 
-The current implementation lacks several production-ready features:
+**Turbopack Integration**
+- Enabled via `--turbopack` flag in dev and build scripts
+- Benefits: Significantly faster build times compared to Webpack
 
-**Authentication & Security** (Recommended additions):
-- bcrypt or similar for password hashing
-- jsonwebtoken for session management
-- HTTP-only cookies for token storage
+**Custom Server Configuration**
+- Port: 5000 (required for Replit environment)
+- Host: 0.0.0.0 (allows external connections)
 
-**Database** (For production):
-- Currently uses localStorage
-- Recommended: PostgreSQL with Drizzle ORM or similar
-- Would enable server-side user management and data persistence
+**Path Aliases**
+- `@/*` maps to `./src/*`
+- `@shared/*` maps to `./shared/*`
+- `@server/*` maps to `./server/*`
 
-**API Client** (If external APIs needed):
-- axios or fetch for HTTP requests
-- Would be needed for movie/TV show data from external sources (TMDB, OMDB, etc.)
+**Database Scripts**
+- `npm run db:push` - Push schema changes to database
 
-**Form Management** (Optional enhancement):
-- react-hook-form for complex form validation
-- zod for schema validation
+## Security Best Practices
+
+1. **Password Storage**: Bcrypt hashing with salt rounds
+2. **Session Management**: HTTP-only cookies prevent XSS
+3. **API Protection**: JWT verification on all protected endpoints
+4. **User Isolation**: Database queries scoped to authenticated user
+5. **Environment Variables**: Sensitive keys stored securely
+6. **Input Validation**: Required fields checked on all endpoints
+
+## Future Enhancements
+
+Potential improvements:
+- Add DELETE endpoint for removing watchlist items
+- Implement "watched" status toggle
+- Add user notes/reviews for movies
+- Filter and sort watchlist (by date, rating, watched status)
+- Add movie details modal with full cast/crew
+- Implement password reset flow
+- Add email verification
+- Social features (share watchlists, follow users)

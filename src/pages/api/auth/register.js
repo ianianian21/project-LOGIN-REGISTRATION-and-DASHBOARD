@@ -1,6 +1,15 @@
 import { db } from '../../../../server/db.js';
 import { users } from '../../../../shared/schema.ts';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { serialize } from 'cookie';
+
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required');
+}
+
+const JWT_SECRET = process.env.JWT_SECRET;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -14,6 +23,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
     const existingUser = await db
       .select()
       .from(users)
@@ -24,10 +37,29 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: 'A user with that email already exists' });
     }
 
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     const [newUser] = await db
       .insert(users)
-      .values({ name, email, password })
+      .values({ name, email, password: hashedPassword })
       .returning();
+
+    const token = jwt.sign(
+      { userId: newUser.id, email: newUser.email },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    res.setHeader(
+      'Set-Cookie',
+      serialize('auth-token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 24 * 7,
+        path: '/',
+      })
+    );
 
     res.status(201).json({ 
       id: newUser.id, 

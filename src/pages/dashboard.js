@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -17,15 +18,17 @@ export default function Dashboard() {
       return;
     }
     setAuthUser(user);
-    loadWatchlist(user.id);
+    loadWatchlist();
   }, []);
 
-  const loadWatchlist = async (userId) => {
+  const loadWatchlist = async () => {
     try {
-      const response = await fetch(`/api/watchlist?userId=${userId}`);
+      const response = await fetch('/api/watchlist');
       if (response.ok) {
         const data = await response.json();
         setWatchlist(data);
+      } else if (response.status === 401) {
+        router.push("/");
       }
     } catch (error) {
       console.error("Error loading watchlist:", error);
@@ -51,8 +54,6 @@ export default function Dashboard() {
   };
 
   const addToWatchlist = async (movie) => {
-    if (!authUser) return;
-
     const isInWatchlist = watchlist.some(item => item.movieId === movie.id);
     if (isInWatchlist) return;
 
@@ -61,7 +62,6 @@ export default function Dashboard() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: authUser.id,
           movieId: movie.id,
           title: movie.title,
           posterPath: movie.poster_path,
@@ -73,6 +73,8 @@ export default function Dashboard() {
       if (response.ok) {
         const newItem = await response.json();
         setWatchlist([...watchlist, newItem]);
+      } else if (response.status === 401) {
+        router.push("/");
       }
     } catch (error) {
       console.error("Error adding to watchlist:", error);
@@ -86,22 +88,38 @@ export default function Dashboard() {
 
   return (
     <main className="page">
-      <nav className="nav">
+      <motion.nav 
+        className="nav"
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
         <div className="brand">2AWatchList</div>
 
         <div className="controls">
           {authUser && <span className="username">Hi, {authUser.name}</span>}
           <button className="logoutBtn" onClick={handleLogout}>Logout</button>
         </div>
-      </nav>
+      </motion.nav>
 
       <section className="container">
-        <div className="header">
+        <motion.div 
+          className="header"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+        >
           <h1 className="title">Discover Movies</h1>
           <p className="subtitle">Search for movies and build your personal watchlist</p>
-        </div>
+        </motion.div>
 
-        <form onSubmit={handleSearch} className="searchBar">
+        <motion.form 
+          onSubmit={handleSearch} 
+          className="searchBar"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+        >
           <input
             className="searchInput"
             type="text"
@@ -109,19 +127,36 @@ export default function Dashboard() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-          <button type="submit" className="searchBtn">
+          <motion.button 
+            type="submit" 
+            className="searchBtn"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
             Search
-          </button>
-        </form>
+          </motion.button>
+        </motion.form>
 
         {loading && <p className="loadingText">Searching...</p>}
 
         {searchResults.length > 0 && (
-          <div className="grid">
-            {searchResults.map((movie) => {
+          <motion.div 
+            className="grid"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5 }}
+          >
+            {searchResults.map((movie, index) => {
               const isInWatchlist = watchlist.some(item => item.movieId === movie.id);
               return (
-                <div key={movie.id} className="movieCard">
+                <motion.div 
+                  key={movie.id} 
+                  className="movieCard"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  whileHover={{ scale: 1.03, transition: { duration: 0.2 } }}
+                >
                   {movie.poster_path && (
                     <img
                       src={`https://image.tmdb.org/t/p/w342${movie.poster_path}`}
@@ -135,26 +170,40 @@ export default function Dashboard() {
                       <span className="year">{movie.release_date?.split('-')[0] || 'N/A'}</span>
                       <span className="rating">⭐ {movie.vote_average?.toFixed(1) || 'N/A'}</span>
                     </div>
-                    <button
+                    <motion.button
                       className={`addBtn ${isInWatchlist ? 'added' : ''}`}
                       onClick={() => addToWatchlist(movie)}
                       disabled={isInWatchlist}
+                      whileHover={!isInWatchlist ? { scale: 1.05 } : {}}
+                      whileTap={!isInWatchlist ? { scale: 0.95 } : {}}
                     >
                       {isInWatchlist ? '✓ In Watchlist' : '+ Add to Watchlist'}
-                    </button>
+                    </motion.button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
         )}
 
         {watchlist.length > 0 && (
-          <div className="watchlistSection">
+          <motion.div 
+            className="watchlistSection"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6 }}
+          >
             <h2 className="sectionTitle">My Watchlist ({watchlist.length})</h2>
             <div className="grid">
-              {watchlist.map((item) => (
-                <div key={item.id} className="movieCard">
+              {watchlist.map((item, index) => (
+                <motion.div 
+                  key={item.id} 
+                  className="movieCard"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                  whileHover={{ scale: 1.03, transition: { duration: 0.2 } }}
+                >
                   {item.posterPath && (
                     <img
                       src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
@@ -169,10 +218,10 @@ export default function Dashboard() {
                       {item.rating && <span className="rating">⭐ {(item.rating / 10).toFixed(1)}</span>}
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
-          </div>
+          </motion.div>
         )}
       </section>
 

@@ -1,20 +1,21 @@
 import { db } from '../../../server/db.js';
 import { watchlistItems } from '../../../shared/schema.ts';
 import { eq } from 'drizzle-orm';
+import { verifyAuth } from '../../../server/auth.js';
 
 export default async function handler(req, res) {
+  const auth = verifyAuth(req);
+
+  if (!auth) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+
   if (req.method === 'GET') {
     try {
-      const authUser = req.query.userId;
-      
-      if (!authUser) {
-        return res.status(401).json({ error: 'Not authenticated' });
-      }
-
       const items = await db
         .select()
         .from(watchlistItems)
-        .where(eq(watchlistItems.userId, parseInt(authUser)));
+        .where(eq(watchlistItems.userId, auth.userId));
 
       res.status(200).json(items);
     } catch (error) {
@@ -23,16 +24,16 @@ export default async function handler(req, res) {
     }
   } else if (req.method === 'POST') {
     try {
-      const { userId, movieId, title, posterPath, releaseDate, rating, watched, notes } = req.body;
+      const { movieId, title, posterPath, releaseDate, rating, watched, notes } = req.body;
 
-      if (!userId || !movieId || !title) {
+      if (!movieId || !title) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
       const [newItem] = await db
         .insert(watchlistItems)
         .values({
-          userId: parseInt(userId),
+          userId: auth.userId,
           movieId: parseInt(movieId),
           title,
           posterPath: posterPath || null,
